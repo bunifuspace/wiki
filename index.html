@@ -242,8 +242,26 @@
     button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
 
     @media (max-width: 480px) {
-      body { padding: 0; }
-      .chat { height: 100vh; max-height: 100vh; border-radius: 0; border: none; }
+      body {
+        padding: 0;
+        align-items: flex-end;
+        background: #2a2b33;
+      }
+      .chat {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100vh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: none;
+      }
+      header {
+        padding-top: max(14px, env(safe-area-inset-top));
+      }
+      form {
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+      }
     }
   </style>
 </head>
@@ -313,12 +331,28 @@
         this.setupTTS();
         this.setupSpeechRecognition();
         this.setupEventListeners();
+        this.setupKeyboardResize();
 
         addMessage(
           "Hi! I explain Wikipedia topics in **plain, everyday language** so anyone can understand them.\n\nAsk me about anything — like *\"how does gravity work?\"* or *\"who was Cleopatra?\"*\n\nTap 🎤 to speak, and use the speaker button above to hear replies. Type 'help' for more.",
           "bot"
         );
         this.inputEl.focus();
+      }
+
+      setupKeyboardResize() {
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", () => {
+            const chatEl = document.querySelector(".chat");
+            const keypadOffset = window.innerHeight - window.visualViewport.height;
+            if (keypadOffset > 50) {
+              chatEl.style.height = `${window.visualViewport.height}px`;
+            } else {
+              chatEl.style.height = "";
+            }
+            this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+          });
+        }
       }
 
       setupTTS() {
