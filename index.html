@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Wikipedia Chatbot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #1e1f24;
+      color: #e8e8ea;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .chat {
+      width: 100%;
+      max-width: 480px;
+      height: 640px;
+      max-height: calc(100vh - 32px);
+      background: #2a2b33;
+      border: 1px solid #3a3b45;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    header {
+      padding: 14px 20px;
+      background: #32333d;
+      border-bottom: 1px solid #3a3b45;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+      flex: 0 0 auto;
+    }
+
+    .header-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    header h1 {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    header small {
+      font-size: 11px;
+      color: #9a9aab;
+    }
+
+    .header-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: #262730;
+      border: 1px solid #4a4b57;
+      color: #e8e8ea;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover:not(:disabled) { background: #3a3b47; border-color: #5a5b6a; }
+    .icon-btn:focus-visible { outline: 2px solid #4f7cff; outline-offset: 2px; }
+    .icon-btn:disabled { opacity: 0.5; cursor: default; }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: #3a3b47;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #4f7cff;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg strong { font-weight: 600; }
+    .msg em { font-style: italic; }
+
+    .msg .source {
+      display: block;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+    }
+
+    .msg .source a {
+      color: #8fb0ff;
+      text-decoration: none;
+    }
+
+    .msg .source a:hover {
+      text-decoration: underline;
+    }
+
+    .typing {
+      align-self: flex-start;
+      display: flex;
+      gap: 4px;
+      padding: 12px 14px;
+      background: #3a3b47;
+      border-radius: 16px;
+      border-bottom-left-radius: 4px;
+    }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #9a9aab;
+      animation: bounce 1.2s infinite;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 14px 16px;
+      background: #32333d;
+      border-top: 1px solid #3a3b45;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid #4a4b57;
+      background: #262730;
+      color: #e8e8ea;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus { border-color: #4f7cff; }
+    input[type="text"]:disabled { opacity: 0.6; }
+
+    .mic {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #262730;
+      border: 1px solid #4a4b57;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .mic:hover:not(:disabled) { background: #3a3b47; border-color: #5a5b6a; }
+    .mic:focus-visible { outline: 2px solid #4f7cff; outline-offset: 2px; }
+
+    .mic.listening {
+      background: #e5484d;
+      border-color: #e5484d;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(229, 72, 77, 0); }
+    }
+
+    button[type="submit"] {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      background: #4f7cff;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button[type="submit"]:hover:not(:disabled) { background: #3f6af0; }
+    button[type="submit"]:active:not(:disabled) { transform: translateY(1px); }
+    button[type="submit"]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
+
+    @media (max-width: 480px) {
+      body { padding: 0; }
+      .chat { height: 100vh; max-height: 100vh; border-radius: 0; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat">
+    <header>
+      <span class="dot"></span>
+      <div class="header-info">
+        <h1>Plain English Wikipedia Bot</h1>
+        <small>Complex topics made simple</small>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="clear-btn" class="icon-btn" title="Clear chat history" aria-label="Clear chat">🗑️</button>
+        <button type="button" id="tts-toggle" class="icon-btn" title="Read replies aloud" aria-label="Toggle read aloud">🔇</button>
+      </div>
+    </header>
+
+    <div class="messages" id="messages" aria-live="polite"></div>
+
+    <form id="chat-form" autocomplete="off">
+      <input
+        type="text"
+        id="input"
+        placeholder="Ask me about anything..."
+        aria-label="Message"
+        required
+      >
+      <button type="button" id="mic" class="mic" title="Voice input" aria-label="Start voice input">🎤</button>
+      <button type="submit" id="send">Send</button>
+    </form>
+  </div>
+
+  <script>
+    class WikipediaChatbot {
+      constructor() {
+        this.messagesEl = document.getElementById("messages");
+        this.formEl = document.getElementById("chat-form");
+        this.inputEl = document.getElementById("input");
+        this.sendEl = document.getElementById("send");
+        this.micEl = document.getElementById("mic");
+        this.ttsEl = document.getElementById("tts-toggle");
+        this.clearEl = document.getElementById("clear-btn");
+
+        this.WIKI_API = "https://en.wikipedia.org/w/api.php";
+        this.synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+        this.ttsOn = false;
+        this.busy = false;
+
+        this.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        this.recognition = null;
+        this.listening = false;
+
+        this.rules = [
+          { match: /\b(hi|hello|hey|howdy|greetings)\b/i, reply: "Hello! Ask me about anything and I'll look it up on Wikipedia." },
+          { match: /\b(how are you|how're you|how do you feel)\b/i, reply: "I'm running great! What would you like to learn about?" },
+          { match: /\b(your name|who are you|what are you)\b/i, reply: "I'm an interactive chatbot powered by Wikipedia. Tell me a topic and I'll fetch a summary for you." },
+          { match: /\b(help|what can you do|commands)\b/i, reply: "I explain Wikipedia articles in simple, everyday language!\n\n**Try asking:**\n• *What is quantum physics?*\n• *Who was Albert Einstein?*\n• *How do black holes work?*\n\n**Voice controls:** Tap 🎤 to speak, and 🔊 to hear answers read aloud. Say 'clear chat' or 'stop talking' anytime." },
+          { match: /\b(time|what time)\b/i, reply: () => "The current time is " + new Date().toLocaleTimeString() + "." },
+          { match: /\b(thanks|thank you|thx)\b/i, reply: "You're welcome!" },
+          { match: /\b(bye|goodbye|see you|farewell)\b/i, reply: "Goodbye! Come back whenever you're curious." }
+        ];
+
+        this.init();
+      }
+
+      init() {
+        this.setupTTS();
+        this.setupSpeechRecognition();
+        this.setupEventListeners();
+
+        addMessage(
+          "Hi! I explain Wikipedia topics in **plain, everyday language** so anyone can understand them.\n\nAsk me about anything — like *\"how does gravity work?\"* or *\"who was Cleopatra?\"*\n\nTap 🎤 to speak, and use the speaker button above to hear replies. Type 'help' for more.",
+          "bot"
+        );
+        this.inputEl.focus();
+      }
+
+      setupTTS() {
+        if (this.synth) {
+          this.ttsEl.addEventListener("click", () => {
+            this.ttsOn = !this.ttsOn;
+            if (!this.ttsOn) this.synth.cancel();
+            this.updateTtsButton();
+          });
+        } else {
+          this.ttsEl.disabled = true;
+          this.ttsEl.title = "Speech output isn't supported in this browser";
+        }
+      }
+
+      updateTtsButton() {
+        this.ttsEl.textContent = this.ttsOn ? "🔊" : "🔇";
+        this.ttsEl.title = this.ttsOn ? "Reading replies aloud (click to mute)" : "Read replies aloud";
+      }
+
+      speak(text) {
+        if (!this.ttsOn || !this.synth) return;
+        this.synth.cancel();
+        // Clean up markdown / URLs for speech
+        const cleanText = text.replace(/[*_#`[\]()]/g, "");
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = "en-US";
+        this.synth.speak(utter);
+      }
+
+      setupSpeechRecognition() {
+        if (!this.SpeechRecognition) {
+          this.micEl.disabled = true;
+          this.micEl.title = "Voice input isn't supported in this browser";
+          return;
+        }
+
+        this.recognition = new this.SpeechRecognition();
+        this.recognition.lang = navigator.language || "en-US";
+        this.recognition.interimResults = true;
+        this.recognition.continuous = false;
+        this.recognition.maxAlternatives = 1;
+
+        this.recognition.addEventListener("start", () => {
+          this.listening = true;
+          this.micEl.classList.add("listening");
+          this.micEl.title = "Listening… click to stop";
+          this.micEl.setAttribute("aria-label", "Stop voice input");
+        });
+
+        this.recognition.addEventListener("end", () => {
+          this.listening = false;
+          this.micEl.classList.remove("listening");
+          this.micEl.title = "Voice input";
+          this.micEl.setAttribute("aria-label", "Start voice input");
+          if (!this.inputEl.value.trim()) this.inputEl.placeholder = "Ask me about anything...";
+        });
+
+        this.recognition.addEventListener("error", (event) => {
+          this.listening = false;
+          this.micEl.classList.remove("listening");
+          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            this.addMessage("Microphone access was blocked. Allow microphone access in your browser and try again.", "bot");
+          } else if (event.error !== "no-speech" && event.error !== "aborted") {
+            this.addMessage("Voice input error: " + event.error + ".", "bot");
+          } else if (event.error === "no-speech") {
+            this.addMessage("I didn't hear anything. Tap the mic and try again.", "bot");
+          }
+        });
+
+        this.recognition.addEventListener("result", (event) => {
+          let transcript = "";
+          let isFinal = false;
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+            if (event.results[i].isFinal) isFinal = true;
+          }
+          this.inputEl.value = transcript.trim();
+
+          if (!isFinal) return;
+
+          const command = transcript.trim().toLowerCase().replace(/[.!?]+$/g, "").trim();
+
+          if (command === "clear chat" || command === "clear the chat" || command === "clear") {
+            this.inputEl.value = "";
+            this.clearChat();
+            this.addMessage("Chat cleared. Ask me anything!", "bot");
+            this.recognition.stop();
+            return;
+          }
+          if (command === "stop talking" || command === "be quiet" || command === "mute") {
+            this.inputEl.value = "";
+            this.ttsOn = false;
+            this.updateTtsButton();
+            if (this.synth) this.synth.cancel();
+            this.recognition.stop();
+            return;
+          }
+
+          this.recognition.stop();
+          this.submitForm();
+        });
+
+        this.micEl.addEventListener("click", () => {
+          if (this.listening) {
+            this.recognition.stop();
+            return;
+          }
+          if (this.synth) this.synth.cancel();
+          try {
+            this.recognition.start();
+          } catch (e) {
+            // Already active
+          }
+        });
+      }
+
+      setupEventListeners() {
+        this.formEl.addEventListener("submit", (e) => {
+          e.preventDefault();
+          this.submitForm();
+        });
+
+        this.clearEl.addEventListener("click", () => {
+          this.clearChat();
+          this.addMessage("Chat cleared. Ask me anything!", "bot");
+          this.inputEl.focus();
+        });
+      }
+
+      clearChat() {
+        this.messagesEl.innerHTML = "";
+      }
+
+      formatText(text) {
+        // Basic markdown formatting: **bold** and *italic*
+        const escaped = text
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+
+        return escaped
+          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\*(.*?)\*/g, "<em>$1</em>");
+      }
+
+      addMessage(text, sender, source) {
+        const div = document.createElement("div");
+        div.className = "msg " + sender;
+        div.innerHTML = this.formatText(text);
+
+        if (source) {
+          const span = document.createElement("span");
+          span.className = "source";
+          const a = document.createElement("a");
+          a.href = source.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = "Read more on Wikipedia: " + source.title;
+          span.appendChild(a);
+          div.appendChild(span);
+        }
+
+        this.messagesEl.appendChild(div);
+        this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+      }
+
+      showTyping() {
+        const div = document.createElement("div");
+        div.className = "typing";
+        div.id = "typing";
+        div.innerHTML = "<span></span><span></span><span></span>";
+        this.messagesEl.appendChild(div);
+        this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+      }
+
+      hideTyping() {
+        const el = document.getElementById("typing");
+        if (el) el.remove();
+      }
+
+      cleanQuery(text) {
+        return text
+          .replace(/^\s*(please\s+)?(tell me about|what is|what are|what was|what were|who is|who was|who were|define|explain|search for|wiki|wikipedia)\s+/i, "")
+          .replace(/[?!.]+$/g, "")
+          .trim();
+      }
+
+      async wikiFetch(params, timeoutMs = 8000) {
+        const url = new URL(this.WIKI_API);
+        const all = { action: "query", format: "json", origin: "*", ...params };
+        for (const [k, v] of Object.entries(all)) url.searchParams.set(k, v);
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+        try {
+          const res = await fetch(url, { signal: controller.signal });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async askWikipedia(query) {
+        const searchData = await this.wikiFetch({
+          list: "search",
+          srsearch: query,
+          srlimit: "1"
+        });
+
+        const hit = searchData?.query?.search?.[0];
+        if (!hit) return null;
+
+        const title = hit.title;
+        const pageData = await this.wikiFetch({
+          prop: "extracts",
+          exintro: "1",
+          explaintext: "1",
+          redirects: "1",
+          titles: title
+        });
+
+        const pages = pageData?.query?.pages || {};
+        const page = Object.values(pages)[0];
+        let extract = (page?.extract || "").trim();
+
+        if (!extract) {
+          extract = (hit.snippet || "").replace(/<[^>]+>/g, "");
+        }
+
+        // Simplify complex academic tone for laymen
+        extract = extract
+          .replace(/\b(is defined as|constitutes|represents|denotes)\b/gi, "is")
+          .replace(/\b(subsequent to|subsequently)\b/gi, "after")
+          .replace(/\b(approximately|circa)\b/gi, "about")
+          .replace(/\b(utilize|utilizes|utilizing)\b/gi, "use")
+          .replace(/\b(numerous|multiple)\b/gi, "many")
+          .replace(/\b(frequently)\b/gi, "often");
+
+        if (extract.length > 1200) {
+          const cut = extract.slice(0, 1200);
+          const lastPeriod = cut.lastIndexOf(". ");
+          extract = (lastPeriod > 300 ? cut.slice(0, lastPeriod + 1) : cut.trimEnd() + "…");
+        }
+
+        // Prepend a friendly layman-friendly intro
+        const friendlyIntro = `Here's the gist of **${page?.title || title}** in plain English:\n\n`;
+
+        return {
+          text: friendlyIntro + extract,
+          source: {
+            title: page?.title || title,
+            url: "https://en.wikipedia.org/wiki/" + encodeURIComponent((page?.title || title).replace(/ /g, "_"))
+          }
+        };
+      }
+
+      async getReply(text) {
+        for (const rule of this.rules) {
+          if (rule.match.test(text)) {
+            return { text: typeof rule.reply === "function" ? rule.reply() : rule.reply };
+          }
+        }
+
+        const query = this.cleanQuery(text) || text;
+        try {
+          const result = await this.askWikipedia(query);
+          if (!result) {
+            return { text: "I couldn't find anything on Wikipedia for \"" + query + "\". Try different keywords." };
+          }
+          return result;
+        } catch (err) {
+          if (err.name === "AbortError") {
+            return { text: "The request to Wikipedia timed out. Please check your connection and try again." };
+          }
+          return { text: "Sorry, I couldn't reach Wikipedia. Check your internet connection and try again." };
+        }
+      }
+
+      async submitForm() {
+        if (this.busy) return;
+        const text = this.inputEl.value.trim();
+        if (!text) return;
+
+        this.busy = true;
+        this.sendEl.disabled = true;
+        this.inputEl.disabled = true;
+        if (this.listening && this.recognition) this.recognition.stop();
+
+        this.addMessage(text, "user");
+        this.inputEl.value = "";
+        this.showTyping();
+
+        const reply = await this.getReply(text);
+
+        this.hideTyping();
+        this.addMessage(reply.text, "bot", reply.source);
+        this.speak(reply.text);
+
+        this.busy = false;
+        this.sendEl.disabled = false;
+        this.inputEl.disabled = false;
+        this.inputEl.focus();
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => new WikipediaChatbot());
+  </script>
+</body>
+</html>
